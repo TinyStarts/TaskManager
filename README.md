@@ -1,32 +1,75 @@
 # TinyStarts
 
-A small ADHD planner. The site is the repository root on GitHub Pages.
+**quick. easy. no shame. no regret.**
 
-## Username accounts
+TinyStarts is an ADHD-friendly tiny-task daily planner. Pick a few small steps, start the first one, and let the rest wait.
 
-The sign-in page asks for a username and a password. Supabase still stores an email address, so the app turns the username into one address:
+[Open the live app](https://tinystarts.github.io/TaskManager/)
 
-`<username>@users.tinystarts.app`
+<!-- Screenshot or GIF: none is in this repo yet (the PNGs here are app icons). When you add one, replace this comment with ![Today in TinyStarts](today.gif) -->
 
-That address is only used inside the sign-in request. It is not shown on the page. You do not need to own `users.tinystarts.app`, and these accounts do not use email confirmation. Leave **Allow new users to sign up** off. Create each account yourself.
+On the page, the line under the name is “Low friction. No guilt.”
 
-### Create a username account
+## Features
 
-1. Open the Supabase dashboard for this project.
-2. Go to **Authentication → Users → Add user → Create new user**.
-3. Email: the username, in lowercase, plus `@users.tinystarts.app`. Example: `lifeadmin@users.tinystarts.app`.
-4. Set a password.
-5. Check **Auto Confirm User**.
-6. Create the user.
+- **A daily Top 3** of tiny, concrete steps. The card asks for the next action. Low energy shows one slot, Medium two, High three.
+- **A low-energy, one-step view.** The title becomes “One thing,” and the extra cards stay folded until you tap Show more.
+- **Leftovers carry to the next day.** Unfinished Top 3 items from yesterday, and a “tomorrow’s #1” if you set one, can fill today’s open slots. A single task can also move onto tomorrow.
+- **A Later list** with no date on it. Park a line from the brain dump, then pull it into Today.
+- **A first-tiny-step timer** on the current task: a “first tiny step” line, plus 5, 15, and 25 minute timers.
+- **Supplement tracking, with a save status.** Morning checks for Vitamin D, Vitamin K, and Zinc, and any you add in Settings. They save with the day. The header reads Saving…, then Saved.
+- **Voice dictation** on each Top 3 line, the brain dump, and your own affirmations, in browsers that support the Web Speech API.
+- **CSV and JSON export** of your days (last 7, last 30, or all), plus a fuller backup you can download and restore.
+- **Add to Google Calendar, and .ics export.** An event can open as a new Google Calendar item, or download as `.ics`. The planner can download as one `.ics` file too.
+- **Sign-out after an hour idle.** An hour without a click, keypress, or touch ends the session.
 
-The person then signs in with the username (`lifeadmin`) and that password.
+Also on those same pages: a brain dump, a daily affirmation, morning and afternoon meds, a schedule (day, work week, week, and month), a progress page, light and dark themes, a calm background, an optional authenticator code, and a **Download app** guide for Firefox, Chrome, Samsung Internet, and iPhone Safari.
 
-Create the Life Admin bot account the same way. The bot still types into `#authEmail` (the username field), `#authPassword`, and `#authSubmitBtn`.
+## Tech stack
 
-Usernames are 3–32 characters: letters, numbers, dots, underscores, and hyphens. The app trims spaces and lowercases the name before sign-in.
+| Piece | Where it lives |
+| --- | --- |
+| HTML, CSS, and JavaScript | The whole app. Static files in the repo root, served as-is. |
+| GitHub Pages | Hosts that root at [tinystarts.github.io/TaskManager](https://tinystarts.github.io/TaskManager/). |
+| Supabase Auth and Postgres | Sign-in and the saved rows. The browser loads `@supabase/supabase-js` 2.47.12. |
+| `localStorage` | The working copy on the device, then written up to Supabase while you are signed in. |
+| Secret GitHub Gist | Optional extra backup from Settings. The token stays in that browser. |
+| `manifest.webmanifest` and `sw.js` | Install metadata, and a network-first cache of the app shell. |
 
-### Keep an existing email account
+The tables are `task_days`, `planner_entries`, `user_affirmations`, and an insert-only `audit_log`. Who can touch which row is in [`supabase/supabase-rls.sql`](supabase/supabase-rls.sql): a signed-in user reads and writes their own planner data.
 
-An existing account can still sign in by typing the full email address, because anything with `@` is sent as-is.
+## Built with Grok
 
-To switch that account to a username, open **Authentication → Users**, select the user, and change the email to `<username>@users.tinystarts.app`. Check that the user stays confirmed. After that, sign in with the username.
+Mike builds TinyStarts and keeps iterating on it with Grok Bot, an AI assistant, and with Grok Build cloud coding agents. The agents open pull requests. Mike reviews them and merges the ones he wants onto `main`.
+
+That shows up in git. Agent commits are authored as Cursor Agent, often co-authored on a pull request, and the TinyStarts account merges them. His own commits sit alongside those.
+
+## Run it locally
+
+From the repository root, serve the files over HTTP (sign-in and the service worker expect a real page address):
+
+```bash
+python3 -m http.server 8080
+```
+
+Open [http://localhost:8080](http://localhost:8080).
+
+A local server uses the same Supabase project as the live site. Sign-in works for an account that already exists. The URL and the public anon key are the constants `SUPABASE_URL` and `SUPABASE_ANON_KEY` in [`app.js`](app.js). To use a different project, replace those two values with that project’s URL and anon key, then run [`supabase/supabase-rls.sql`](supabase/supabase-rls.sql) in the Supabase SQL editor. Keep service-role keys and personal access tokens out of the repository. A Gist token, if you use the optional backup, is entered in Settings and stays on that device.
+
+### Username accounts
+
+The sign-in page asks for a username and a password. Supabase stores an email, so the app sends `<username>@users.tinystarts.app` and does not show that address. You do not need to own the domain, and these accounts skip email confirmation. A value that already contains `@` is sent as-is, so an older email login still works.
+
+Leave **Allow new users to sign up** off. Create each account in the Supabase dashboard:
+
+1. **Authentication → Users → Add user → Create new user**
+2. Email: the username, lowercased, plus `@users.tinystarts.app`
+3. Set a password and check **Auto Confirm User**
+
+Usernames are 3–32 characters: letters, numbers, dots, underscores, and hyphens. The form fields are `#authEmail` (username), `#authPassword`, and `#authSubmitBtn`.
+
+## Status
+
+A personal daily planner, actively developed.
+
+**Possible later:** two-way Google Calendar sync. Today an event can go out as a Google Calendar link or an `.ics` file. Bringing a Google calendar back into TinyStarts is the piece still to build.
