@@ -10,6 +10,11 @@ TinyStarts is an ADHD-friendly tiny-task daily planner. Pick a few small steps, 
 
 On the page, the line under the name is “Low friction. No guilt.”
 
+## What I've built
+
+- **[MD Building Solutions](https://md-building-solutions.mdbuildingsolutions.workers.dev)** — The site presents Luminous Property Services: owner-operated pressure washing for homes and businesses, plus residential painting and home automation, in the Greater Philadelphia area.
+- **[Buttoned Up Tech](https://buttoned-up-tech.mdbuildingsolutions.workers.dev)** — Small-business tech for the Keystone State, set up in person from Wyndmoor: office assistants, business email, websites, and security for shops in Montgomery County, Bucks County, and Philadelphia.
+
 ## Features
 
 - **A daily Top 3** of tiny, concrete steps. The card asks for the next action. Low energy shows one slot, Medium two, High three.
