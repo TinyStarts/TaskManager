@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TinyStarts</title>
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#3f6f62">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.12/dist/umd/supabase.js; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://wqbssirqnbbeftgskktb.supabase.co wss://wqbssirqnbbeftgskktb.supabase.co https://api.github.com; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
@@ -128,7 +129,7 @@ html[data-gate="checking"] #sessionChecking{display:flex;flex-direction:column;a
         <button type="button" class="visually-hidden" id="prevDayBtn">Previous day</button>
         <button type="button" class="visually-hidden" id="nextDayBtn">Next day</button>
       </div>
-      <p id="todayTagline">Start with your energy, then one small next action.</p>
+      <p id="todayTagline">Start with your energy. One small next action is enough.</p>
       <div id="dayMenu" class="day-menu" hidden role="menu">
         <button type="button" class="btn secondary" id="clearDayBtn" role="menuitem">Clear this day</button>
       </div>
@@ -139,49 +140,9 @@ html[data-gate="checking"] #sessionChecking{display:flex;flex-direction:column;a
       </div>
     </div>
 
-    <div class="card low-energy-extra" id="affirmationCard">
-      <h3>Affirmation</h3>
-      <p class="hint">One line for this day. It stays the same until tomorrow.</p>
-      <p id="affirmationText"></p>
-      <input type="text" id="affirmation" name="affirmation" class="visually-hidden" tabindex="-1" aria-hidden="true">
-      <div class="btn-row">
-        <button type="button" class="btn" id="affirmationUseBtn" aria-pressed="false">Use it</button>
-      </div>
-      <h3 class="affirmation-sub">My affirmations</h3>
-      <p class="hint">Write one in your own words. You can edit or delete it later.</p>
-      <label class="field" for="myAffirmationInput">Your words</label>
-      <div class="field-with-mic">
-        <textarea id="myAffirmationInput" name="myAffirmationInput" maxlength="280" placeholder="A sentence you’d like to hear on a hard day…"></textarea>
-        <button type="button" class="icon-btn mic-btn" id="myAffirmationMic" data-state="idle" aria-pressed="false" aria-label="Dictate your affirmation" hidden></button>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn secondary" id="myAffirmationAddBtn">Save mine</button>
-      </div>
-      <ul id="myAffirmationList" class="affirmation-list"></ul>
-    </div>
-
-    <div class="card compact low-energy-extra" id="brainDumpCard">
-      <h3>Quick brain dump</h3>
-      <p class="hint">Optional. Get it out of your head before you pick today&#8217;s actions.</p>
-      <div class="field-with-mic">
-        <textarea id="brainDump" name="brainDump" placeholder="Dump everything on your mind&#8230;"></textarea>
-        <button type="button" class="icon-btn mic-btn" id="brainDumpMic" data-state="idle" aria-pressed="false" aria-label="Dictate brain dump" hidden></button>
-      </div>
-      <ul id="brainDumpLines" class="brain-lines"></ul>
-      <div id="laterCard" class="later-lot">
-        <h3 class="later-title">Later</h3>
-        <p class="hint">Not tied to a day. Park something here, then pull it into Today when you want.</p>
-        <ul id="laterList" class="brain-lines"></ul>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn secondary" id="suggestTop3Btn">Suggest from this</button>
-      </div>
-      <div id="suggestions" class="hint"></div>
-    </div>
-
     <div class="card compact" id="energyCard">
-      <h3>How&#8217;s your energy?</h3>
-      <p class="hint">This sets how many tasks to show. You can always add another.</p>
+      <h3>How is your energy?</h3>
+      <p class="hint">Low days can hold just one item. You can add another later.</p>
       <div class="energy" id="energyBtns">
         <button type="button" id="energy-low" data-level="Low" aria-pressed="false">Low</button>
         <button type="button" id="energy-medium" data-level="Medium" aria-pressed="false">Medium</button>
@@ -189,28 +150,32 @@ html[data-gate="checking"] #sessionChecking{display:flex;flex-direction:column;a
       </div>
     </div>
 
-    <div class="card compact" id="medsCard">
-      <h3>Meds</h3>
-      <p class="hint">A simple check-off for today. Nothing else is attached to this.</p>
-      <div class="meds-row">
-        <label class="check-pill" for="meds-morning">
-          <input type="checkbox" id="meds-morning" name="meds-morning">
-          <span>Morning dose</span>
-        </label>
-        <label class="check-pill" for="meds-afternoon">
-          <input type="checkbox" id="meds-afternoon" name="meds-afternoon">
-          <span>Afternoon dose</span>
-        </label>
+    <details class="fold" id="brainDumpFold">
+      <summary>Quick brain dump</summary>
+      <div class="fold-body">
+        <p class="hint">Optional. Jot a loose thought, then tap it into today if you want.</p>
+        <div class="field-with-mic">
+          <textarea id="brainDump" name="brainDump" placeholder="One thought per line"></textarea>
+          <button type="button" class="icon-btn mic-btn" id="brainDumpMic" data-state="idle" aria-pressed="false" aria-label="Dictate brain dump" hidden></button>
+        </div>
+        <ul id="brainDumpLines" class="brain-lines"></ul>
+        <div id="laterCard" class="later-lot">
+          <h3 class="later-title">Later</h3>
+          <p class="hint">Park a line here. Pull it into Today when you want.</p>
+          <ul id="laterList" class="brain-lines"></ul>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn secondary" id="suggestTop3Btn">Pick from this list</button>
+        </div>
+        <div id="suggestions" class="hint"></div>
       </div>
-      <p class="hint supplement-label">Morning supplements</p>
-      <div class="meds-row" id="supplementList"></div>
-    </div>
+    </details>
 
-    <div id="carryPrompt" class="low-energy-extra"></div>
+    <div id="carryPrompt"></div>
 
     <div class="card" id="top3Card">
       <h3 id="top3Title">Today&#8217;s Top 3</h3>
-      <p class="hint" id="top3Hint">Write the next concrete step, not the whole project.</p>
+      <p class="hint" id="top3Hint">A verb, then one small step. Picking just one is fine.</p>
       <div id="top3"></div>
       <div class="first-step" id="firstStepBox">
         <label class="field" for="firstStepInput">First tiny step</label>
@@ -228,7 +193,104 @@ html[data-gate="checking"] #sessionChecking{display:flex;flex-direction:column;a
       </div>
     </div>
 
+    <div class="card compact" id="medsCard">
+      <h3>Supplements</h3>
+      <p class="hint">Tap what you took today. The list starts fresh tomorrow.</p>
+      <div class="meds-row">
+        <label class="check-pill" for="meds-morning">
+          <input type="checkbox" id="meds-morning" name="meds-morning">
+          <span>Morning dose</span>
+        </label>
+        <label class="check-pill" for="meds-afternoon">
+          <input type="checkbox" id="meds-afternoon" name="meds-afternoon">
+          <span>Afternoon dose</span>
+        </label>
+      </div>
+      <div id="supplementGroups">
+        <div class="supplement-group" data-when="morning">
+          <p class="hint supplement-label">Morning</p>
+          <div class="meds-row" id="supplementMorning"></div>
+        </div>
+        <div class="supplement-group" data-when="lunch">
+          <p class="hint supplement-label">Lunch</p>
+          <div class="meds-row" id="supplementLunch"></div>
+        </div>
+        <div class="supplement-group" data-when="evening">
+          <p class="hint supplement-label">Evening</p>
+          <div class="meds-row" id="supplementEvening"></div>
+        </div>
+      </div>
+      <div class="meds-row" id="supplementList" hidden></div>
+      <details class="inline-fold" id="extraSupplementFold">
+        <summary>Add or hide extras</summary>
+        <p class="hint">Extras stay on this device. You can hide one without deleting it.</p>
+        <div id="todaySupplementExtras"></div>
+        <label class="field" for="todayNewSupplement">Add a supplement</label>
+        <input type="text" id="todayNewSupplement" name="todayNewSupplement" maxlength="40" placeholder="Name" autocomplete="off">
+        <label class="field" for="todayNewSupplementWhen">Time of day</label>
+        <select id="todayNewSupplementWhen" name="todayNewSupplementWhen">
+          <option value="morning">Morning</option>
+          <option value="lunch">Lunch</option>
+          <option value="evening" selected>Evening</option>
+        </select>
+        <div class="btn-row">
+          <button type="button" class="btn secondary" id="todayAddSupplementBtn">Add</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card" id="eodCard">
+      <h3>End of day</h3>
+      <p class="hint">Any progress counts. Even one small step is enough.</p>
+      <div id="eodDoneList" class="eod-list"></div>
+      <div id="eodUnfinishedList" class="eod-list"></div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="eodAckBtn">That counts</button>
+        <button type="button" class="btn secondary" id="eodCarryBtn">Carry unfinished to tomorrow</button>
+      </div>
+      <label class="field" for="gotDone">What got done</label>
+      <textarea id="gotDone" name="gotDone" placeholder="A short note is plenty"></textarea>
+      <label class="field" for="carryOver">Anything to remember</label>
+      <textarea id="carryOver" name="carryOver" placeholder="Optional"></textarea>
+      <label class="field" for="tomorrow1">Tomorrow&#8217;s #1, if you want one</label>
+      <input type="text" id="tomorrow1" name="tomorrow1" placeholder="One clear next action">
+      <div class="btn-row">
+        <button type="button" class="btn secondary" id="logWinBtn">Log one win</button>
+      </div>
+    </div>
+
+    <div class="card compact" id="todayExportCard">
+      <h3>Share a snapshot</h3>
+      <p class="hint">Copy or download today. No cloud login needed for this file.</p>
+      <p class="hint" id="todayExportStatus" role="status"></p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="copyTodaySummaryBtn">Copy summary</button>
+        <button type="button" class="btn secondary" id="downloadTodayJsonBtn">Download JSON</button>
+      </div>
+    </div>
+
     <button type="button" class="btn secondary" id="showMoreToday" hidden aria-expanded="false">Show more</button>
+
+    <div class="card low-energy-extra" id="affirmationCard">
+      <h3>Affirmation</h3>
+      <p class="hint">One line for this day. It stays the same until tomorrow.</p>
+      <p id="affirmationText"></p>
+      <input type="text" id="affirmation" name="affirmation" class="visually-hidden" tabindex="-1" aria-hidden="true">
+      <div class="btn-row">
+        <button type="button" class="btn" id="affirmationUseBtn" aria-pressed="false">Use it</button>
+      </div>
+      <h3 class="affirmation-sub">My affirmations</h3>
+      <p class="hint">Write one in your own words. You can edit or delete it later.</p>
+      <label class="field" for="myAffirmationInput">Your words</label>
+      <div class="field-with-mic">
+        <textarea id="myAffirmationInput" name="myAffirmationInput" maxlength="280" placeholder="A sentence you would like to hear on a hard day"></textarea>
+        <button type="button" class="icon-btn mic-btn" id="myAffirmationMic" data-state="idle" aria-pressed="false" aria-label="Dictate your affirmation" hidden></button>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn secondary" id="myAffirmationAddBtn">Save mine</button>
+      </div>
+      <ul id="myAffirmationList" class="affirmation-list"></ul>
+    </div>
 
     <div class="card low-energy-extra" id="dayScheduleCard">
       <h3>Schedule this day</h3>
@@ -274,27 +336,12 @@ html[data-gate="checking"] #sessionChecking{display:flex;flex-direction:column;a
       </div>
     </details>
 
-    <details class="fold low-energy-extra" id="eodFold">
-      <summary>End of day</summary>
-      <div class="fold-body">
-        <p class="hint">Any progress counts. You can leave things for tomorrow.</p>
-        <div class="btn-row">
-          <button type="button" class="btn secondary" id="logWinBtn">Log one win</button>
-        </div>
-        <label class="field" for="gotDone">What got done</label>
-        <textarea id="gotDone" name="gotDone" placeholder="Any progress counts&#8230;"></textarea>
-        <label class="field" for="carryOver">Carry over</label>
-        <textarea id="carryOver" name="carryOver" placeholder="Things you may want tomorrow&#8230;"></textarea>
-        <label class="field" for="tomorrow1">Tomorrow&#8217;s #1</label>
-        <input type="text" id="tomorrow1" name="tomorrow1" placeholder="One clear next action">
-      </div>
-    </details>
   </section>
 
   <section id="plannerView" class="view">
     <div class="date-row">
       <h2>Schedule</h2>
-      <p>A calm week view &#8212; not a rigid plan.</p>
+      <p>A calm week view. Plans can stay loose.</p>
     </div>
     <div class="calendar-toolbar">
       <div class="planner-nav">
@@ -329,7 +376,7 @@ html[data-gate="checking"] #sessionChecking{display:flex;flex-direction:column;a
   <section id="progressView" class="view">
     <div class="date-row">
       <h2>Progress</h2>
-      <p>A quiet look back &#8212; nothing here is a score.</p>
+      <p>A quiet look back. Nothing here is a score.</p>
     </div>
     <div class="card">
       <h3>Energy this month</h3>
@@ -375,7 +422,7 @@ html[data-gate="checking"] #sessionChecking{display:flex;flex-direction:column;a
     </div>
   </section>
 
-  <footer class="note">Saved to your account.<br>Low friction, no guilt.</footer>
+  <footer class="note" id="saveNote">Saved on this device.<br>Low friction, no guilt.</footer>
 </main>
 
 <div id="installSheet" class="modal" role="dialog" aria-labelledby="installSheetTitle" aria-modal="true">
@@ -500,11 +547,17 @@ html[data-gate="checking"] #sessionChecking{display:flex;flex-direction:column;a
     <div id="securityPanel"></div>
 
     <hr class="section-rule">
-    <h3>Morning supplements</h3>
-    <p class="hint">Vitamin D, Vitamin K, and Zinc stay on the list. You can rename them, or add another.</p>
+    <h3>Supplements</h3>
+    <p class="hint">Morning, lunch, and evening items stay on the list. You can rename them, or add another.</p>
     <div id="supplementSettings"></div>
     <label class="field" for="newSupplementName">Add a supplement</label>
-    <input type="text" id="newSupplementName" name="newSupplementName" maxlength="40" placeholder="Fish oil" autocomplete="off">
+    <input type="text" id="newSupplementName" name="newSupplementName" maxlength="40" placeholder="Name" autocomplete="off">
+    <label class="field" for="newSupplementWhen">Time of day</label>
+    <select id="newSupplementWhen" name="newSupplementWhen">
+      <option value="morning">Morning</option>
+      <option value="lunch">Lunch</option>
+      <option value="evening">Evening</option>
+    </select>
     <div class="btn-row">
       <button type="button" class="btn secondary" id="addSupplementBtn">Add</button>
     </div>
@@ -568,6 +621,8 @@ html[data-gate="checking"] #sessionChecking{display:flex;flex-direction:column;a
       <input type="text" id="authTotp" name="authTotp" inputmode="numeric" autocomplete="one-time-code" hidden placeholder="6-digit code">
       <button type="submit" class="btn" id="authSubmitBtn">Sign in</button>
     </form>
+    <button type="button" class="btn secondary" id="localOnlyBtn">Use this device only</button>
+    <p class="hint">This keeps today on this phone or computer. You can sign in later.</p>
     <div id="authStatus" role="alert"></div>
   </div>
 </div>
