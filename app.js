@@ -7,7 +7,7 @@
     'Progress counts, no matter how small.',
     'I can return to this anytime without judgment.',
     'My effort today is enough.',
-    'Starting is the hardest part — and I can do hard things.',
+    'Starting is the hardest part, and I can do hard things.',
     'I don’t have to finish. I only have to begin.',
     'Small steps still move me forward.',
     'It’s okay to do this imperfectly.',
@@ -169,7 +169,7 @@
     'Move to a different spot in the room and restart.',
     'Name the feeling out loud, then do the smallest next action.',
     'Open a blank note and type the next three words only.',
-    'Set a timer for 3 minutes and stop when it rings — no more.',
+    'Set a timer for 3 minutes and stop when it rings. No more.',
     'Ask: what’s the version of this that takes under 60 seconds?'
   ];
   const TINY_ACTIONS = [
@@ -187,7 +187,7 @@
     'What would you tell a friend who was stuck here?'
   ];
   const DEFAULT_REMINDERS = [
-    { startHour: 6, endHour: 7, endMinute: 30, text: 'Morning setup — set your Top 3 and energy.' },
+    { startHour: 6, endHour: 7, endMinute: 30, text: 'Morning setup. Set your Top 3 and energy.' },
     { startHour: 8, text: 'Breakfast supplements.' },
     { startHour: 12, text: 'Midday check + lunch supplements.' },
     { startHour: 21, text: 'Bedtime supplements.' }
@@ -327,13 +327,23 @@
     return btn ? btn.dataset.level : null;
   }
   const DEFAULT_SUPPLEMENTS = [
-    { slug: 'vitamin-d', label: 'Vitamin D', locked: true },
-    { slug: 'vitamin-k', label: 'Vitamin K', locked: true },
-    { slug: 'zinc', label: 'Zinc', locked: true }
+    { slug: 'vitamin-d', label: 'Vitamin D', locked: true, when: 'morning' },
+    { slug: 'vitamin-k', label: 'Vitamin K', locked: true, when: 'morning' },
+    { slug: 'zinc', label: 'Zinc', locked: true, when: 'morning' },
+    { slug: 'fish-oil', label: 'Fish oil', locked: true, when: 'lunch' },
+    { slug: 'magnesium-glycinate', label: 'Magnesium glycinate', locked: true, when: 'evening' }
   ];
+  const LOCAL_ONLY_KEY = 'tinystarts-local-only';
+  let localOnly = false;
 
   function supplementSlug(label) {
     return String(label || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+  }
+
+  function supplementWhen(value, slug) {
+    if (value === 'lunch' || value === 'evening' || value === 'morning') return value;
+    const fallback = DEFAULT_SUPPLEMENTS.filter(function (item) { return item.slug === slug; })[0];
+    return fallback ? fallback.when : 'morning';
   }
 
   function getSupplementCatalog() {
@@ -343,11 +353,22 @@
     saved.forEach(function (item) {
       const slug = supplementSlug(item && (item.slug || item.label));
       if (!slug) return;
-      bySlug[slug] = { slug: slug, label: String((item && item.label) || slug).trim().slice(0, 40) || slug, locked: !!item.locked };
+      bySlug[slug] = {
+        slug: slug,
+        label: String((item && item.label) || slug).trim().slice(0, 40) || slug,
+        locked: !!item.locked,
+        when: supplementWhen(item && item.when, slug),
+        enabled: item && item.enabled === false ? false : true
+      };
     });
     DEFAULT_SUPPLEMENTS.forEach(function (item) {
-      if (!bySlug[item.slug]) bySlug[item.slug] = { slug: item.slug, label: item.label, locked: true };
-      else bySlug[item.slug].locked = true;
+      if (!bySlug[item.slug]) {
+        bySlug[item.slug] = { slug: item.slug, label: item.label, locked: true, when: item.when, enabled: true };
+      } else {
+        bySlug[item.slug].locked = true;
+        bySlug[item.slug].when = item.when;
+        bySlug[item.slug].enabled = true;
+      }
     });
     const ordered = [];
     DEFAULT_SUPPLEMENTS.forEach(function (item) { ordered.push(bySlug[item.slug]); });
@@ -374,33 +395,85 @@
 
   function readSupplementChecks() {
     const supplements = {};
-    document.querySelectorAll('#supplementList input[data-supplement]').forEach(function (input) {
+    document.querySelectorAll('#supplementGroups input[data-supplement]').forEach(function (input) {
       supplements[input.dataset.supplement] = !!input.checked;
     });
     return supplements;
   }
 
+  function makeSupplementPill(item, checked) {
+    const label = document.createElement('label');
+    label.className = 'check-pill';
+    label.htmlFor = 'med-' + item.slug;
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.id = 'med-' + item.slug;
+    input.name = 'med-' + item.slug;
+    input.dataset.supplement = item.slug;
+    input.checked = !!checked;
+    const span = document.createElement('span');
+    span.textContent = item.label;
+    label.appendChild(input);
+    label.appendChild(span);
+    return label;
+  }
+
   function renderSupplementChecks(checkedMap) {
-    const wrap = $('supplementList');
-    if (!wrap) return;
     const checked = checkedMap || {};
-    wrap.innerHTML = '';
-    getSupplementCatalog().forEach(function (item) {
-      const label = document.createElement('label');
-      label.className = 'check-pill';
-      label.htmlFor = 'med-' + item.slug;
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.id = 'med-' + item.slug;
-      input.name = 'med-' + item.slug;
-      input.dataset.supplement = item.slug;
-      input.checked = !!checked[item.slug];
-      const span = document.createElement('span');
-      span.textContent = item.label;
-      label.appendChild(input);
-      label.appendChild(span);
-      wrap.appendChild(label);
+    const groups = {
+      morning: $('supplementMorning'),
+      lunch: $('supplementLunch'),
+      evening: $('supplementEvening')
+    };
+    Object.keys(groups).forEach(function (when) {
+      if (groups[when]) groups[when].innerHTML = '';
     });
+    getSupplementCatalog().forEach(function (item) {
+      if (item.enabled === false) return;
+      const wrap = groups[item.when] || groups.morning;
+      if (wrap) wrap.appendChild(makeSupplementPill(item, !!checked[item.slug]));
+    });
+    renderTodaySupplementExtras();
+  }
+
+  function renderTodaySupplementExtras() {
+    const wrap = $('todaySupplementExtras');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    const extras = getSupplementCatalog().filter(function (item) { return !item.locked; });
+    if (!extras.length) {
+      const empty = document.createElement('p');
+      empty.className = 'hint';
+      empty.textContent = 'No extras yet.';
+      wrap.appendChild(empty);
+      return;
+    }
+    extras.forEach(function (item) {
+      const row = document.createElement('div');
+      row.className = 'supplement-extra';
+      const name = document.createElement('span');
+      name.textContent = item.label + ' · ' + item.when;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn secondary';
+      btn.id = 'supplement-toggle-' + item.slug;
+      btn.textContent = item.enabled === false ? 'Show' : 'Hide';
+      btn.addEventListener('click', function () { toggleSupplementEnabled(item.slug); });
+      row.appendChild(name);
+      row.appendChild(btn);
+      wrap.appendChild(row);
+    });
+  }
+
+  function toggleSupplementEnabled(slug) {
+    const items = getSupplementCatalog().map(function (item) {
+      if (item.slug !== slug || item.locked) return item;
+      return { slug: item.slug, label: item.label, locked: false, when: item.when, enabled: item.enabled === false };
+    });
+    saveSupplementCatalog(items);
+    renderSupplementChecks(readSupplementChecks());
+    renderSupplementSettings();
+    scheduleSave();
   }
 
   function renderSupplementSettings() {
@@ -436,7 +509,7 @@
     if (!name) { renderSupplementSettings(); return; }
     const items = getSupplementCatalog().map(function (item) {
       if (item.slug !== slug) return item;
-      return { slug: item.slug, label: name, locked: item.locked };
+      return { slug: item.slug, label: name, locked: item.locked, when: item.when, enabled: item.enabled !== false };
     });
     saveSupplementCatalog(items);
     renderSupplementChecks(readSupplementChecks());
@@ -450,7 +523,7 @@
     renderSupplementSettings();
   }
 
-  function addSupplement(label) {
+  function addSupplement(label, when) {
     const name = String(label || '').trim().slice(0, 40);
     const slug = supplementSlug(name);
     if (!slug) { showToast('Give the supplement a name', 'info'); return; }
@@ -459,11 +532,12 @@
       showToast('That one is already on the list', 'info');
       return;
     }
-    items.push({ slug: slug, label: name, locked: false });
+    items.push({ slug: slug, label: name, locked: false, when: supplementWhen(when, slug), enabled: true });
     saveSupplementCatalog(items);
     renderSupplementChecks(readSupplementChecks());
     renderSupplementSettings();
     if ($('newSupplementName')) $('newSupplementName').value = '';
+    if ($('todayNewSupplement')) $('todayNewSupplement').value = '';
   }
   function normalizeMicro(list) {
     if (!Array.isArray(list)) return [];
@@ -735,7 +809,7 @@
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         showToast('The mic stayed off. You can type instead.', 'info', 5000);
       } else {
-        showToast('Couldn’t hear that — want to try again?', 'info', 5000);
+        showToast('Couldn’t hear that. Want to try again?', 'info', 5000);
       }
     };
     rec.onend = function () {
@@ -747,7 +821,7 @@
     try { rec.start(); }
     catch (err) {
       stopDictation();
-      showToast('Couldn’t hear that — want to try again?', 'info', 5000);
+      showToast('Couldn’t hear that. Want to try again?', 'info', 5000);
     }
   }
 
@@ -829,8 +903,9 @@
       cb.addEventListener('change', function () {
         row.classList.toggle('done', cb.checked);
         scheduleSave();
+        renderEndOfDay();
       });
-      input.addEventListener('input', scheduleSave);
+      input.addEventListener('input', function () { scheduleSave(); renderEndOfDay(); });
       const main = document.createElement('div');
       main.className = 'task-main';
       main.style.flex = '1';
@@ -1010,6 +1085,7 @@
     renderLaterList();
     syncFirstStepField();
     applyLowEnergyMode();
+    renderEndOfDay();
   }
 
   function maybePrefillTomorrow() {
@@ -1039,14 +1115,14 @@
     const n = energySlotCount(currentEnergy());
     const phrases = {
       1: 'One small next action is enough.',
-      2: 'Two small next actions is enough.',
-      3: 'Three small next actions is enough.'
+      2: 'Two small next actions are enough.',
+      3: 'Up to three small next actions. One is still fine.'
     };
     el.textContent = currentEnergy()
       ? phrases[n]
-      : 'Start with your energy, then one small next action.';
+      : 'Start with your energy. One small next action is enough.';
     const hint = $('top3Hint');
-    if (hint) hint.textContent = 'Write the next concrete step, not the whole project.';
+    if (hint) hint.textContent = 'A verb, then one small step. Picking just one is fine.';
   }
 
   function updateEditingBanner() {
@@ -1136,8 +1212,8 @@
       toTop.type = 'button';
       toTop.className = 'btn ghost';
       toTop.id = 'brain-line-top3-' + (index + 1);
-      toTop.textContent = '→ Top 3';
-      toTop.setAttribute('aria-label', 'Send line ' + (index + 1) + ' to Top 3');
+      toTop.textContent = 'Add to today';
+      toTop.setAttribute('aria-label', 'Add line ' + (index + 1) + ' to today');
       toTop.addEventListener('click', function () { sendBrainLineToTop3(line.trim()); });
       const toPlan = document.createElement('button');
       toPlan.type = 'button';
@@ -1386,8 +1462,12 @@
     saveJson('task-days-backup', all);
   }
 
+  function canPersistDay() {
+    return !!(currentUser || localOnly);
+  }
+
   function saveDay() {
-    if (!currentUser) return;
+    if (!canPersistDay()) return;
     if (loadedDayKey == null || loadedDayKey !== activeKey()) return;
     const all = getDayMap();
     const key = activeKey();
@@ -1404,13 +1484,18 @@
     all[key] = data;
     saveJson('task-days', all);
     showAffirmation(data.affirmation);
-    const seq = ++saveSeq;
-    pendingCloudSave = { key: key, data: data, seq: seq };
-    setSaveStatus('saving', 'Saving…');
     renderEnergyCalendar();
     renderWinsThisWeek();
     renderWeeklySummary();
     renderHistory();
+    renderEndOfDay();
+    if (!currentUser) {
+      setSaveStatus('saved', 'Saved');
+      return;
+    }
+    const seq = ++saveSeq;
+    pendingCloudSave = { key: key, data: data, seq: seq };
+    setSaveStatus('saving', 'Saving…');
     scheduleSyncPush();
     cloudUpsertDay(key, data, function (ok) { finishCloudSave(seq, ok); });
   }
@@ -1437,13 +1522,202 @@
     if (!suggestions.length) return;
     prompt.style.display = 'block';
     prompt.classList.add('show');
+    const note = document.createElement('p');
+    note.textContent = 'Yesterday left a few steps. They can wait here if you want them.';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn secondary';
     btn.id = 'carryOverBtn';
-    btn.textContent = 'Carry over leftovers';
+    btn.textContent = 'Bring them over';
     btn.addEventListener('click', carryOverLeftovers);
+    prompt.appendChild(note);
     prompt.appendChild(btn);
+  }
+
+  function gentleCarryIfEmpty() {
+    if (activeKey() !== todayKey()) return;
+    const todayTexts = normalizeTop3(currentDayDataFromDom().top3).map(function (t) { return t.text.trim(); }).filter(Boolean);
+    if (todayTexts.length) return;
+    const suggestions = yesterdayLeftovers();
+    if (!suggestions.length) return;
+    carryOverLeftovers();
+    const prompt = $('carryPrompt');
+    if (prompt) {
+      prompt.innerHTML = '';
+      prompt.style.display = 'block';
+      prompt.classList.add('show');
+      const note = document.createElement('p');
+      note.textContent = 'Unfinished steps from yesterday are here. Keep them or change them.';
+      prompt.appendChild(note);
+    }
+  }
+
+  function renderEndOfDay() {
+    const doneWrap = $('eodDoneList');
+    const openWrap = $('eodUnfinishedList');
+    if (!doneWrap || !openWrap) return;
+    const data = currentDayDataFromDom();
+    const done = [];
+    const open = [];
+    normalizeTop3(data.top3).forEach(function (item) {
+      const text = String(item.text || '').trim();
+      if (!text) return;
+      if (item.done) done.push(text);
+      else open.push(text);
+    });
+    (data.micro || []).forEach(function (item) {
+      const text = String(item.text || '').trim();
+      if (!text) return;
+      if (item.done) done.push(text);
+    });
+    doneWrap.innerHTML = '';
+    openWrap.innerHTML = '';
+    const doneHead = document.createElement('p');
+    doneHead.textContent = done.length ? 'What moved today' : 'Nothing checked yet. One small step still counts.';
+    doneWrap.appendChild(doneHead);
+    done.forEach(function (text) {
+      const row = document.createElement('div');
+      row.className = 'eod-item';
+      const mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = 'Done';
+      const span = document.createElement('span');
+      span.textContent = text;
+      row.appendChild(mark);
+      row.appendChild(span);
+      doneWrap.appendChild(row);
+    });
+    if (open.length) {
+      const openHead = document.createElement('p');
+      openHead.textContent = 'These can wait until tomorrow.';
+      openWrap.appendChild(openHead);
+      open.forEach(function (text) {
+        const row = document.createElement('div');
+        row.className = 'eod-item';
+        const span = document.createElement('span');
+        span.textContent = text;
+        row.appendChild(span);
+        openWrap.appendChild(row);
+      });
+    }
+  }
+
+  function acknowledgeDay() {
+    const data = currentDayDataFromDom();
+    const done = normalizeTop3(data.top3).filter(function (item) {
+      return item.done && String(item.text || '').trim();
+    }).map(function (item) { return String(item.text).trim(); });
+    const got = $('gotDone');
+    if (got && done.length && !String(got.value || '').trim()) {
+      got.value = done.join('\n');
+    }
+    scheduleSave();
+    showToast(done.length ? 'That counts. Rest is allowed.' : 'Showing up still counts.', 'success');
+  }
+
+  function carryUnfinishedToTomorrow() {
+    const data = currentDayDataFromDom();
+    const unfinished = normalizeTop3(data.top3).filter(function (item) {
+      return !item.done && String(item.text || '').trim();
+    });
+    if (!unfinished.length && !String(data.tomorrow1 || '').trim()) {
+      showToast('Nothing waiting for tomorrow.', 'info');
+      return;
+    }
+    const today = new Date(activeKey() + 'T12:00:00');
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tKey = dateKey(tomorrow);
+    const all = getDayMap();
+    const tDay = all[tKey] && !isDeletedRecord(all[tKey]) ? Object.assign({}, all[tKey]) : {};
+    const list = normalizeTop3(tDay.top3 || []);
+    unfinished.forEach(function (item) {
+      const text = String(item.text).trim();
+      const already = list.some(function (row) { return String(row.text || '').trim().toLowerCase() === text.toLowerCase(); });
+      if (already) return;
+      for (let i = 0; i < list.length; i++) {
+        if (!String(list[i].text || '').trim()) {
+          list[i] = { text: text, done: false, estimate: item.estimate || '', firstStep: item.firstStep || '' };
+          return;
+        }
+      }
+    });
+    if (data.tomorrow1) tDay.tomorrow1 = data.tomorrow1;
+    tDay.top3 = list;
+    tDay.savedAt = new Date().toISOString();
+    all[tKey] = tDay;
+    saveJson('task-days', all);
+    if (currentUser) cloudUpsertDay(tKey, tDay);
+    const carry = $('carryOver');
+    if (carry && !String(carry.value || '').trim()) {
+      carry.value = unfinished.map(function (item) { return item.text.trim(); }).join('\n');
+    }
+    scheduleSave();
+    showToast('Unfinished steps can wait on tomorrow.', 'success');
+  }
+
+  function todaySnapshot() {
+    const data = currentDayDataFromDom();
+    const catalog = getSupplementCatalog();
+    const taken = [];
+    catalog.forEach(function (item) {
+      if (item.enabled === false) return;
+      if (data.meds && data.meds.supplements && data.meds.supplements[item.slug]) taken.push(item.label);
+    });
+    return {
+      date: activeKey(),
+      energy: data.energy || '',
+      top3: normalizeTop3(data.top3).filter(function (item) { return String(item.text || '').trim(); }),
+      brainDump: data.brainDump || '',
+      supplementsTaken: taken,
+      gotDone: data.gotDone || '',
+      tomorrow1: data.tomorrow1 || '',
+      exportedAt: new Date().toISOString()
+    };
+  }
+
+  function todaySummaryText() {
+    const snap = todaySnapshot();
+    const lines = ['TinyStarts snapshot for ' + snap.date];
+    if (snap.energy) lines.push('Energy: ' + snap.energy);
+    lines.push('Today:');
+    if (!snap.top3.length) lines.push('- No steps written yet');
+    snap.top3.forEach(function (item) {
+      lines.push('- ' + (item.done ? '[done] ' : '[open] ') + item.text);
+    });
+    if (snap.supplementsTaken.length) lines.push('Supplements: ' + snap.supplementsTaken.join(', '));
+    if (snap.gotDone) lines.push('Got done: ' + snap.gotDone);
+    if (snap.tomorrow1) lines.push('Tomorrow: ' + snap.tomorrow1);
+    return lines.join('\n');
+  }
+
+  function setTodayExportStatus(text) {
+    const el = $('todayExportStatus');
+    if (el) el.textContent = text || '';
+  }
+
+  function copyTodaySummary() {
+    const text = todaySummaryText();
+    const done = function () {
+      setTodayExportStatus('Summary copied. You can paste it in chat.');
+      showToast('Summary copied', 'success');
+    };
+    const fail = function () {
+      setTodayExportStatus('Copy failed. You can download JSON instead.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fail);
+      return;
+    }
+    fail();
+  }
+
+  function downloadTodayJson() {
+    const snap = todaySnapshot();
+    const name = 'tinystarts-today-' + snap.date + '.json';
+    downloadFile(new File([JSON.stringify(snap, null, 2)], name, { type: 'application/json' }));
+    setTodayExportStatus('JSON downloaded.');
+    showToast('Snapshot downloaded', 'success');
   }
 
   function yesterdayLeftovers() {
@@ -1800,11 +2074,12 @@
         input.value = value;
         applyEnergySlots();
         input.dispatchEvent(new Event('input', { bubbles: true }));
-        showToast('Added to Top 3.', 'success');
+        showToast('Added to today.', 'success');
+        renderEndOfDay();
         return;
       }
     }
-    showToast('Top 3 is full for now. You can edit one when you want.', 'info');
+    showToast('Today already has the steps that fit. You can edit one when you want.', 'info');
   }
 
   function normalizeLaterItems(list) {
@@ -1989,7 +2264,7 @@
     const hint = $('top3Hint');
     if (low) {
       if (title) title.textContent = 'One thing';
-      if (hint) hint.textContent = 'A verb, then the first step. That’s enough.';
+      if (hint) hint.textContent = 'A verb, then the first step. That is enough.';
     }
   }
 
@@ -2199,7 +2474,7 @@
     }
     if (countEl) {
       countEl.textContent = wins.length
-        ? (wins.length + ' win' + (wins.length === 1 ? '' : 's') + ' this week — completed tasks and logged wins. Not a score.')
+        ? (wins.length + ' win' + (wins.length === 1 ? '' : 's') + ' this week. Completed tasks and logged wins. Not a score.')
         : 'No wins logged in the last 7 days yet. Any finished task or note in End of day will show up here.';
     }
     if (!wins.length) return;
@@ -2253,7 +2528,7 @@
       const p = document.createElement('p');
       p.className = 'hint';
       p.id = 'historyEmpty';
-      p.textContent = 'No days saved yet. That’s okay — today’s a fine place to start.';
+      p.textContent = 'No days saved yet. That’s okay. Today is a fine place to start.';
       hist.appendChild(p);
       return;
     }
@@ -3995,7 +4270,7 @@
     const emailEl = $('userEmail');
     if (emailEl) emailEl.textContent = name;
     const who = $('accountWho');
-    if (who) who.textContent = name ? ('Signed in as ' + name) : 'Signed in';
+    if (who) who.textContent = localOnly ? 'On this device only' : (name ? ('Signed in as ' + name) : 'Signed in');
     const initial = $('accountInitial');
     if (initial) initial.textContent = name ? String(name).charAt(0).toUpperCase() : '?';
     const accountBtn = $('accountBtn');
@@ -4003,8 +4278,8 @@
     const status = $('accountStatus');
     if (status) {
       status.textContent = currentUser
-        ? ('Signed in as ' + getDisplayName() + '. Days sync to your account when you’re online.')
-        : 'Sign in to open your planner.';
+        ? ('Signed in as ' + getDisplayName() + '. Days sync to your account when you are online.')
+        : (localOnly ? 'Days stay on this device until you sign in.' : 'Sign in to open your planner.');
     }
     const buttons = $('authButtons');
     if (buttons) {
@@ -4047,7 +4322,8 @@
     'user-affirmations',
     'supplement-catalog',
     'task-days-backup',
-    'later-items'
+    'later-items',
+    'tinystarts-local-only'
   ];
 
   function clearLocalPersonalData() {
@@ -4099,25 +4375,28 @@
     return !stored || !user || stored === user.id;
   }
 
-  async function enterApp(user, options) {
-    markDayUnloaded();
-    writeLastActivity(Date.now());
-    if (!localDataBelongsTo(user)) clearLocalPersonalData();
-    safeSet('tinystarts-user-id', user.id);
-    currentUser = user;
-    if (!appReady) {
-      bindEvents();
-      appReady = true;
-      setInterval(checkReminders, 60000);
-      setInterval(function () {
-        const line = $('nowLine');
-        if (!line) return;
-        const now = new Date();
-        line.style.top = timeToY(formatTimeValue(now.getHours(), now.getMinutes())) + 'px';
-      }, 30000);
-    }
-    updateAccountUI();
-    try { await loadFromCloud(); } catch (err) {}
+  function updateSaveNote() {
+    const note = $('saveNote');
+    if (!note) return;
+    note.innerHTML = currentUser
+      ? 'Saved to your account.<br>Low friction, no guilt.'
+      : 'Saved on this device.<br>Low friction, no guilt.';
+  }
+
+  function bootAppShell() {
+    if (appReady) return;
+    bindEvents();
+    appReady = true;
+    setInterval(checkReminders, 60000);
+    setInterval(function () {
+      const line = $('nowLine');
+      if (!line) return;
+      const now = new Date();
+      line.style.top = timeToY(formatTimeValue(now.getHours(), now.getMinutes())) + 'px';
+    }, 30000);
+  }
+
+  function openLoadedDay() {
     const requested = readDateParam();
     if (requested && requested !== todayKey()) {
       editingKey = requested;
@@ -4128,11 +4407,39 @@
       }
     }
     loadDay();
+    gentleCarryIfEmpty();
     renderPlanner();
     checkReminders();
     applyLocationHash();
     fillSyncForm();
     document.documentElement.dataset.gate = 'signed-in';
+    updateSaveNote();
+  }
+
+  async function enterLocalApp() {
+    localOnly = true;
+    currentUser = null;
+    safeSet(LOCAL_ONLY_KEY, '1');
+    writeLastActivity(Date.now());
+    bootAppShell();
+    updateAccountUI();
+    openLoadedDay();
+    if ($('authPassword')) $('authPassword').value = '';
+    setAuthStatus('');
+  }
+
+  async function enterApp(user, options) {
+    markDayUnloaded();
+    writeLastActivity(Date.now());
+    localOnly = false;
+    try { localStorage.removeItem(LOCAL_ONLY_KEY); } catch (err) {}
+    if (!localDataBelongsTo(user)) clearLocalPersonalData();
+    safeSet('tinystarts-user-id', user.id);
+    currentUser = user;
+    bootAppShell();
+    updateAccountUI();
+    try { await loadFromCloud(); } catch (err) {}
+    openLoadedDay();
     if ($('authPassword')) $('authPassword').value = '';
     setAuthStatus('');
     if (options && options.freshLogin) {
@@ -4215,9 +4522,20 @@
   }
 
   async function signOut() {
+    if (localOnly && !currentUser) {
+      localOnly = false;
+      try { localStorage.removeItem(LOCAL_ONLY_KEY); } catch (err) {}
+      document.documentElement.dataset.gate = 'signed-out';
+      blankAppDom();
+      closeModal('settingsModal');
+      updateAccountUI();
+      showLogin();
+      return;
+    }
     const user = currentUser;
     const client = sb;
     currentUser = null;
+    localOnly = false;
     document.documentElement.dataset.gate = 'checking';
     if (client) {
       if (user) {
@@ -4275,6 +4593,7 @@
   }
 
   async function expireSession() {
+    if (localOnly && !currentUser) return;
     if (sessionExpiring) return;
     sessionExpiring = true;
     document.documentElement.dataset.gate = 'checking';
@@ -4722,11 +5041,17 @@
     });
     if ($('meds-morning')) $('meds-morning').addEventListener('change', scheduleSave);
     if ($('meds-afternoon')) $('meds-afternoon').addEventListener('change', scheduleSave);
-    if ($('supplementList')) $('supplementList').addEventListener('change', function (e) {
-      if (e.target && e.target.dataset && e.target.dataset.supplement) scheduleSave();
+    if ($('supplementGroups')) $('supplementGroups').addEventListener('change', function (e) {
+      if (e.target && e.target.dataset && e.target.dataset.supplement) {
+        scheduleSave();
+        renderEndOfDay();
+      }
     });
     if ($('addSupplementBtn')) $('addSupplementBtn').addEventListener('click', function () {
-      addSupplement($('newSupplementName') && $('newSupplementName').value);
+      addSupplement($('newSupplementName') && $('newSupplementName').value, $('newSupplementWhen') && $('newSupplementWhen').value);
+    });
+    if ($('todayAddSupplementBtn')) $('todayAddSupplementBtn').addEventListener('click', function () {
+      addSupplement($('todayNewSupplement') && $('todayNewSupplement').value, $('todayNewSupplementWhen') && $('todayNewSupplementWhen').value);
     });
     window.addEventListener('online', retryCloudSave);
     if ($('addAnotherTask')) $('addAnotherTask').addEventListener('click', revealAnotherTask);
@@ -4734,6 +5059,10 @@
     $('gotDone').addEventListener('input', scheduleSave);
     $('carryOver').addEventListener('input', scheduleSave);
     $('tomorrow1').addEventListener('input', scheduleSave);
+    if ($('eodAckBtn')) $('eodAckBtn').addEventListener('click', acknowledgeDay);
+    if ($('eodCarryBtn')) $('eodCarryBtn').addEventListener('click', carryUnfinishedToTomorrow);
+    if ($('copyTodaySummaryBtn')) $('copyTodaySummaryBtn').addEventListener('click', copyTodaySummary);
+    if ($('downloadTodayJsonBtn')) $('downloadTodayJsonBtn').addEventListener('click', downloadTodayJson);
     $('suggestTop3Btn').addEventListener('click', suggestTop3);
     $('addMicroBtn').addEventListener('click', function () { addMicroRow('', false).focus(); });
     document.querySelectorAll('.micro-preset').forEach(function (btn) {
@@ -5052,12 +5381,15 @@
       e.preventDefault();
       signIn();
     });
+    if ($('localOnlyBtn')) $('localOnlyBtn').addEventListener('click', function () { enterLocalApp(); });
     resolveSession().then(function (user) {
       if (sb) watchAuth();
       if (user && activityIsStale()) return expireSession();
       if (user) return enterApp(user);
+      if (safeGet(LOCAL_ONLY_KEY, '') === '1') return enterLocalApp();
       showLogin();
     }).catch(function () {
+      if (safeGet(LOCAL_ONLY_KEY, '') === '1') return enterLocalApp();
       showLogin();
     });
   }
@@ -5068,7 +5400,7 @@
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js?v=22').catch(function (err) {
+    navigator.serviceWorker.register('sw.js?v=23').catch(function (err) {
       console.warn('Service worker not registered:', err);
     });
   });

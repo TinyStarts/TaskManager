@@ -12,8 +12,8 @@ On the page, the line under the name is “Low friction. No guilt.”
 
 ## What I've built
 
-- **[MD Building Solutions](https://md-building-solutions.mdbuildingsolutions.workers.dev)** — The site presents Luminous Property Services: owner-operated pressure washing for homes and businesses, plus residential painting and home automation, in the Greater Philadelphia area.
-- **[Buttoned Up Tech](https://buttoned-up-tech.mdbuildingsolutions.workers.dev)** — Small-business tech for the Keystone State, set up in person from Wyndmoor: office assistants, business email, websites, and security for shops in Montgomery County, Bucks County, and Philadelphia.
+- **[MD Building Solutions](https://md-building-solutions.mdbuildingsolutions.workers.dev)**. The site presents Luminous Property Services: owner-operated pressure washing for homes and businesses, plus residential painting and home automation, in the Greater Philadelphia area.
+- **[Buttoned Up Tech](https://buttoned-up-tech.mdbuildingsolutions.workers.dev)**. Small-business tech for the Keystone State, set up in person from Wyndmoor: office assistants, business email, websites, and security for shops in Montgomery County, Bucks County, and Philadelphia.
 
 ## Features
 
@@ -22,7 +22,9 @@ On the page, the line under the name is “Low friction. No guilt.”
 - **Leftovers carry to the next day.** Unfinished Top 3 items from yesterday, and a “tomorrow’s #1” if you set one, can fill today’s open slots. A single task can also move onto tomorrow.
 - **A Later list** with no date on it. Park a line from the brain dump, then pull it into Today.
 - **A first-tiny-step timer** on the current task: a “first tiny step” line, plus 5, 15, and 25 minute timers.
-- **Supplement tracking, with a save status.** Morning checks for Vitamin D, Vitamin K, and Zinc, and any you add in Settings. They save with the day. The header reads Saving…, then Saved.
+- **Supplement tracking, with a save status.** Morning checks for Vitamin D, Vitamin K, and Zinc. Lunch has fish oil. Evening has magnesium glycinate. Extra items can be added or hidden. They save with the day and start unchecked the next day. The header reads Saving…, then Saved.
+- **A gentle end of day.** The Today page shows what moved, lets unfinished steps wait until tomorrow, and can hold tomorrow’s #1.
+- **A today snapshot.** Copy a short summary or download JSON from Today, without a cloud login.
 - **Voice dictation** on each Top 3 line, the brain dump, and your own affirmations, in browsers that support the Web Speech API.
 - **CSV and JSON export** of your days (last 7, last 30, or all), plus a fuller backup you can download and restore.
 - **Add to Google Calendar, and .ics export.** An event can open as a new Google Calendar item, or download as `.ics`. The planner can download as one `.ics` file too.
